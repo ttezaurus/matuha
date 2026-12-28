@@ -46,11 +46,14 @@ body.night #sheet{background:#141b2cf2;color:#e8edf8}body.night #sheet button{ba
 #game .board .sum{font-size:46px;margin:6px 0;text-shadow:0 0 2px #fff8;white-space:nowrap}#game .board em{font-style:normal;color:#ffe680;border-bottom:3px dashed #ffe680;padding:0 8px}
 #game .board .things{font-size:20px;margin:0;line-height:1.5}
 #game .chalks{margin-top:14px}#game .chalks button{font-size:28px;min-width:72px;min-height:56px;background:#fdfdf6;color:#1d3d2d}
+#hud #lever{display:flex;flex-direction:column;gap:6px;width:112px;height:auto;padding:6px;background:none;border:0;box-shadow:none}
+body.night #hud #lever{background:none}#hud #cab #lever button{width:100%;min-height:46px;font-size:19px;font-weight:700}#hud #cab #lever button.on{background:#ffd400;color:#111}
+#pitchbox{grid-column:1/-1;display:block;font-size:15px;text-align:center}#pitchbox input{width:100%;height:36px}#pitchbox span{display:flex;justify-content:space-between;opacity:.7}
 </style></head><body><canvas></canvas><div id="tags"></div><div class="bar tabs" id="top" style="top:env(safe-area-inset-top)"><button data-tab="cities">🌍 Города</button><button data-tab="houses">🏠 Дома</button><button data-tab="quests">⭐ Задания</button></div>
 <div class="bar tabs" id="bottom" style="bottom:env(safe-area-inset-bottom)"><button data-tab="transport">🚗 Транспорт</button><button id="night">🌙 Ночь</button><button data-tab="setup">⚙️ Режим</button><button id="home">🪐 Планета</button></div>
 <div id="sheet"></div>
-<div id="s-transport" hidden><button data-play="car">🚗 Машина</button><button data-play="bus">🚌 Автобус</button><button data-play="towman">🚚 Эвакуатор</button><button data-play="train">🚆 Поезд</button><button data-play="air">✈️ Самолёт</button><button id="ships">🚢 Корабли</button><button id="shop">🎨 Гараж</button></div>
-<div id="s-setup" hidden><button id="pause">⏸ Пауза</button><button id="train">🚆 Поезд стоп/пуск</button><button id="auto">🚦 Светофор: авто</button><button id="crash">💥 Авария</button><button id="plus">+ 🚗 Больше машин</button><button id="minus">− 🚗 Меньше машин</button><button id="north">🧭 На север</button></div>
+<div id="s-transport" hidden><button data-play="free">🚗 Машина</button><button data-play="bus">🚌 Автобус</button><button data-play="towman">🚚 Эвакуатор</button><button data-play="train">🚆 Поезд</button><button data-play="air">✈️ Самолёт</button><button id="ships">🚢 Корабли</button><button id="shop">🎨 Гараж</button></div>
+<div id="s-setup" hidden><button id="pause">⏸ Пауза</button><button id="train">🚆 Поезд стоп/пуск</button><button id="auto">🚦 Светофор: авто</button><button id="crash">💥 Авария</button><button id="plus">+ 🚗 Больше машин</button><button id="minus">− 🚗 Меньше машин</button><button id="north">🧭 На север</button><label id="pitchbox">📐 Камера при зуме<input id="pitch" type="range" min="0.2" max="1.32" step="0.02"><span><small>в землю</small><small>горизонтально</small></span></label></div>
 <noscript><div style="position:fixed;inset:35% 16px auto;z-index:9;background:#fff;color:#123;border-radius:16px;padding:16px;text-align:center;font-size:18px">Игра здесь не запускается.<br>Откройте этот файл в браузере (например, Chrome).</div></noscript><canvas id="map" width="130" height="130"></canvas><div id="garage"></div><div id="game"></div><div id="msg"></div><div id="arrow"><svg viewBox="0 0 40 40" width="56" height="56"><path d="M20 2 36 22H26V38H14V22H4Z" fill="#ffd400" stroke="#123" stroke-width="2.5"/></svg><b></b></div><div id="stop" class="tag"></div><div id="hud"></div>
 <div class="bar" id="gbar" style="top:env(safe-area-inset-top);display:none"><button id="exit"aria-label="Выйти">✖</button><button id="tcol" style="display:none" aria-label="Цвет поезда">🎨</button><button id="tfr" style="display:none">🚃 Грузовой</button><button id="mute">🔊</button><button id="north2">🧭</button><button id="night2">🌙</button><button id="view">👁 1 лицо</button></div>
 <script>
@@ -151,7 +154,7 @@ function mayEnter(c){const n=c.b;if(lights[n]&&!green(n,c.a))return false;let fr
   if(o.a===n&&o.b===c.c&&!o.turn)free=Math.min(free,o.s-o.len/2-J);
   if(o.b===n&&o.c===c.c&&(o.go||o.turn))free-=o.len+14}
  return free>c.len+14}
-let mode=null,first=false,me=null,want=0,why='';const keys={};
+let freeDrive=false,mode=null,first=false,me=null,want=0,why='';const keys={};
 // варианты поворота на перекрёстке: -1 налево, 0 прямо, 1 направо
 const bend2=(a,b,n)=>{const i=arc(a,b,L(a,b)),f=arc(b,n,0).f;return Math.atan2(dot(f,i.r),dot(f,i.f))};
 const TURNS={},turns=(a,b)=>{const k=a+'-'+b;if(TURNS[k])return TURNS[k];const l=adj[b].filter(n=>n!==a).map(n=>[bend2(a,b,n),n]).sort((x,y)=>x[0]-y[0]),m={};
@@ -164,8 +167,9 @@ function drive(c,dt){
  if(mission&&(mission.stage==='repair'||mission.stage==='fire'||mission.busy)){c.v=0;return}
  const hurry=mission&&mission.kind==='fire',g=mission?goalS():null;
  if(g!=null&&!c.turn){const d=g-c.s;if(d>-20&&d<260)c.v=Math.min(c.v,Math.max(55,d*.9))}
- if(c.turn){c.t+=dt*Math.min(c.v,120)/(2*J);if(c.t>=1){c.a=c.b;c.b=c.c;c.s=J;c.turn=false;c.go=false;want=0;c.c=choose(c)}return}
- if(!c.go)c.c=choose(c);
+ const steer=()=>mission&&mission.D?bestNext(c,mission.D)??choose(c):choose(c); // в заданиях машина поворачивает сама
+ if(c.turn){c.t+=dt*Math.min(c.v,120)/(2*J);if(c.t>=1){c.a=c.b;c.b=c.c;c.s=J;c.turn=false;c.go=false;want=0;c.c=steer()}return}
+ if(!c.go)c.c=steer();
  let s=c.s+c.v*dt;const all=s;
  for(const o of cars)if(!hurry&&o!==c&&!o.turn&&o.a===c.a&&o.b===c.b&&o.s>c.s){const m=o.s-(o.len+c.len)/2-12;if(m<s){s=m;why='🚗 Впереди машина'}}
  const x=xNext(c.a,c.b,c.s);
@@ -192,27 +196,25 @@ function carPose(c){if(!c.turn)return {p:lane(c.a,c.b,c.s),f:arc(c.a,c.b,c.s).f}
  const m=norm(add(N[c.b],add(r,q),LN/R/Math.max(.5,1+dot(r,q)))),t=c.t,u=1-t;
  const at=(u,t)=>add(add(mul(p0,u*u),m,2*u*t),p2,t*t);
  return {p:norm(at(u,t)),f:norm(add(at(u-.02,t+.02),at(u,t),-1))}}
-let notch=0,rev=1,pilot=false,brakeAssist=false; // рычаг: -2..3, реверсор: 1 вперёд, -1 назад
-const NOTCH=[[3,'3'],[2,'2'],[1,'1'],[0,'0'],[-1,'Тормоз'],[-2,'СТОП']];
-function setNotch(n){n=Math.max(-2,Math.min(3,n));if(n===notch&&$('knob').style.top)return;if(n!==notch)sfx('clunk');notch=n;const k=$('knob');if(k)k.style.top=(8+(3-n)*27+3)+'px'}
-function setRev(d){if(d===rev)return;if(Math.abs(train.v)>2){sfx('no');say('Сначала остановись!');return}rev=d;train.dir=d;sfx('clunk');for(const b of $('hud').querySelectorAll('[data-rev]'))b.className=+b.dataset.rev===rev?'on':''}
+let notch=0,pilot=false,brakeAssist=false; // регулятор: 1..3 вперёд, 0 стоп, -1 назад
+const NOTCH=[[3,'3'],[2,'2'],[1,'1'],[0,'⏹ СТОП'],[-1,'◀ Назад']];
+function setNotch(n){n=Math.max(-1,Math.min(3,n));if(n!==notch)sfx('clunk');notch=n;for(const b of $('hud').querySelectorAll('[data-n]'))b.className=+b.dataset.n===n?'on':''}
 function buildCab(){
- $('hud').innerHTML=`<div id="cab"><div class="side"><button id="horn">📯</button><button id="ap">🤖<small>Авто</small></button><button id="as">🚉<small>Стоп</small></button></div><div id="lever">${NOTCH.map(([n,t],i)=>`<span style="top:${8+i*27}px">${t}</span>`).join('')}<i></i><b id="knob"></b></div></div>`;
+ $('hud').innerHTML=`<div id="cab"><div class="side"><button id="horn">📯</button><button id="ap">🤖<small>Авто</small></button><button id="as">🚉<small>Стоп</small></button></div><div id="lever">${NOTCH.map(([n,t])=>`<button data-n="${n}">${t}</button>`).join('')}</div></div>`;
  $('horn').onpointerdown=()=>sfx('horn');
  const flags=()=>{$('ap').className=pilot?'on':'';$('as').className=brakeAssist?'on':''};flags();
- $('ap').onclick=()=>{pilot=!pilot;if(pilot){rev=1;train.dir=1;train.wait=0}else setNotch(0);flags()};
+ $('ap').onclick=()=>{pilot=!pilot;if(pilot){train.dir=1;train.wait=0}else setNotch(0);flags()};
  $('as').onclick=()=>{brakeAssist=!brakeAssist;flags()};
- const l=$('lever'),move=e=>setNotch(3-Math.floor((e.clientY-l.getBoundingClientRect().top-11)/27));
- l.onpointerdown=e=>{e.preventDefault();l.setPointerCapture(e.pointerId);move(e)};l.onpointermove=e=>{if(l.hasPointerCapture(e.pointerId))move(e)};l.oncontextmenu=e=>e.preventDefault();
- $('knob').style.top=(8+(3-notch)*27+3)+'px'}
+ for(const b of $('lever').children)b.onpointerdown=e=>{e.preventDefault();if(pilot){pilot=false;flags()}setNotch(+b.dataset.n)};
+ setNotch(notch)}
 function moveTrain(dt){
  let v=train.v;const i=nearSt(),d=ahead(STS[i].stop),open=train.served!==i;
  if(mode==='train'&&!pilot){
-  const slow=k=>v-=Math.sign(v)*Math.min(Math.abs(v),k*dt),max=notch*85,top=Math.abs(d)>900?max*2:max;
-  if(notch<0)slow(notch<-1?280:120);
-  else if(notch>0&&Math.abs(v)<top)v=rev*Math.min(top,Math.abs(v)+(50+notch*25)*dt);
-  else if(notch>0&&Math.abs(v)>top+1)slow(150);
-  else slow(notch?60:30);
+  const slow=k=>v-=Math.sign(v)*Math.min(Math.abs(v),k*dt),way=Math.sign(notch),max=Math.abs(notch)*85,top=Math.abs(d)>900?max*2:max;
+  if(!notch)slow(200);
+  else if(v&&Math.sign(v)!==way)slow(220);
+  else if(Math.abs(v)<top)v=way*Math.min(top,Math.abs(v)+(50+Math.abs(notch)*25)*dt);
+  else if(Math.abs(v)>top+1)slow(150);
   const to=ahead(STS[i].stop)*(Math.sign(v)||1);
   if(brakeAssist&&open&&v&&to>-12&&to<280){v=Math.sign(v)*Math.min(Math.abs(v),Math.max(24,Math.abs(d)*.85));if(Math.abs(d)<8)v=0}
  }else{
@@ -577,7 +579,9 @@ const bind=buf=>{gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(ap,3,
 let M=[[1,0,0],[0,1,0],[0,0,1]],h=16500,fly={n:HQ.c,h:16500},paused=false; // строки матрицы поворота
 const view=p=>M.map(r=>dot(r,p));
 function turn(axis,a){const c=Math.cos(a),s=Math.sin(a);M=[0,1,2].map(j=>{const v=[M[0][j],M[1][j],M[2][j]];return add(add(mul(v,c),cross(axis,v),s),axis,dot(axis,v)*(1-c))}).reduce((m,col,j)=>{col.forEach((x,i)=>m[i][j]=x);return m},[[],[],[]])}
-const tilt=()=>-.85*Math.max(0,Math.min(1,(1800-h)/1500)),focal=()=>Math.min(innerWidth,innerHeight)*(innerWidth<600?1.5:1.25);
+let camPitch=.85;try{camPitch=+localStorage.getItem('pitch')||.85}catch(e){}
+const low=()=>Math.max(.3,Math.min(1.8,(1.45-camPitch)/.6));
+const tilt=()=>-camPitch*Math.max(0,Math.min(1,(1900-h)/1200)),focal=()=>Math.min(innerWidth,innerHeight)*(innerWidth<600?1.5:1.25);
 let CAM;
 const orbit=(eye,at,up)=>{const n=norm(up),v=add(eye,at,-1),c=Math.cos(yaw),si=Math.sin(yaw);return add(at,add(add(mul(v,c),cross(n,v),si),n,dot(n,v)*(1-c)))};
 const look=(eye,at,up)=>{const b=norm(add(eye,at,-1)),r=norm(cross(up,b)),u=cross(b,r),m=[r,u,b];return {m,t:m.map(x=>-dot(x,eye)),eye,k:Math.min(innerWidth,innerHeight)*(innerWidth<innerHeight?.9:1),nf:[3,16000]}};
@@ -591,9 +595,9 @@ if(mode==='air'){const q=planeAt(airK,airT),n=q.n,h=q.h;
   const at=P(n,h+18),e=P(norm(add(add(n,q.f,-170/R),cross(q.f,n),110/R)),h+85);return look(orbit(e,at,n),at,n)}
  if(mode==='load'){const F=stP();if(first){const at=F(-70,92,-10);return look(orbit(F(-370,92,290),at,F.n),at,F.n)}// пути всегда горизонтально; расстояние подбирается под ширину и высоту экрана (следит за поворотом)
   const W=innerWidth,H=innerHeight,m=Math.min(W,H)*(W<H?.9:1),d=Math.max(455*m/W,300*m/H),y=92+(W>H?d*.11:0),at=F(0,y,20),e=F(0,y-d*.25,d),up=add(F(0,1,0),F(0,0,0),-1);return look(orbit(e,at,F.n),at,up)}
- if(mode==='car'){const {p,f}=carPose(me),at=(d,alt)=>P(norm(add(p,f,d/R)),alt);if(first){const e=at(1,30);return look(e,orbit(at(120,16),e,p),p)}return look(orbit(at(-105,70),at(20,12),p),at(yaw?20:60,12),p)}
+ if(mode==='car'){const {p,f}=carPose(me),at=(d,alt)=>P(norm(add(p,f,d/R)),alt);if(first){const e=at(1,30);return look(e,orbit(at(120,16),e,p),p)}return look(orbit(at(-105,12+58*low()),at(20,12),p),at(yaw?20:60,12),p)}
  if(mode==='train'){const g=train.dir,head=g>0?0:-198,at=(d,alt)=>P(tp(train.u+d/RL),alt);
-  if(first){const e=at(head+g*33,44),u=tp(train.u+head/RL);return look(e,orbit(at(head+g*200,22),e,u),u)}return look(orbit((()=>{const q=rail(train.u*RL-99-g*250);return norm(add(q.p,q.r,-110/R))})().map(x=>x*(R+160)),at(-99,20),tp(train.u-99/RL)),at(-99+(yaw?0:g*20),20),tp(train.u-99/RL))}
+  if(first){const e=at(head+g*33,44),u=tp(train.u+head/RL);return look(e,orbit(at(head+g*200,22),e,u),u)}return look(orbit((()=>{const q=rail(train.u*RL-99-g*250);return norm(add(q.p,q.r,-110/R))})().map(x=>x*(R+20+140*low())),at(-99,20),tp(train.u-99/RL)),at(-99+(yaw?0:g*20),20),tp(train.u-99/RL))}
  if(mode==='crane'){const C=crane,at=(r,alt,a=C.ang)=>P(loc(r*Math.cos(a),r*Math.sin(a)),alt);
   if(!first){const t=P(SITE,60);return look(orbit(P(loc(0,-300),310),t,SITE),t,SITE)}return look(P(norm(add(add(mul(SITE,R),dirA(C.ang),10),dirA(C.ang+Math.PI/2),-55)),215),at(C.r,Math.min(C.h,60)),SITE)}
  const a=tilt(),co=Math.cos(a),si=Math.sin(a),rx=v=>[v[0],v[1]*co-v[2]*si,v[1]*si+v[2]*co];
@@ -716,6 +720,7 @@ function wheelStep(dt){if(!wheelH)return;if(mode||fly||pts.size){wheelH=0;return
  if(Math.abs(h-wheelH)<2)wheelH=0}
 $('home').onclick=()=>{follow=null;fly={n:HQ.c,h:16500}};$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Дальше':'⏸ Пауза'};
 $('train').onclick=()=>train.go=!train.go;$('auto').onclick=e=>{auto=!auto;e.target.textContent=auto?'🚦 Светофор: авто':'🚦 Светофор: ручной'};
+$('pitch').value=camPitch;$('pitch').oninput=e=>{camPitch=+e.target.value;try{localStorage.setItem('pitch',camPitch)}catch(x){}};
 let shipI=0;$('ships').onclick=()=>{closeSheet();sel=null;watchShip(SHIPS[shipI++%SHIPS.length])};
 $('crash').onclick=()=>{const c=pick(cars.filter(c=>!c.tow&&c!==me));if(c){const p=carPose(c).p;crashCar(c);follow=null;fly={n:p,h:900}}};
 $('plus').onclick=addCar;$('minus').onclick=()=>{for(let i=cars.length-1;i>=0;i--)if(!cars[i].tow){if(cars.splice(i,1)[0]===sel)sel=null;break}};
@@ -825,7 +830,8 @@ function towStep(c,dt){
  c.s=Math.max(c.s,s);if(c.s>=end){c.turn=true;c.t=0}}
 // вдали от Бохума — только местные задания, чтобы не ехать через полмира
 const nextKind=()=>{const away=me&&dist(carPose(me).p,HQ.c)>3200,l=away?['tow','bus','fire']:KINDS;return l[order++%l.length]};
-function newMission(kind=towOnly?'tow':busOnly?'bus':nextKind(),place){
+function newMission(kind=freeDrive?'free':towOnly?'tow':busOnly?'bus':nextKind(),place){
+ if(kind==='free'){mission={kind,stage:0,t:0,p:null,D:null,text:'🚗 Свободная езда'};if($('game'))$('game').style.display='none';if(mode==='car')buildHUD();return}
  mission={kind,stage:0,t:0};if($('game'))$('game').style.display='none';
  // задания одного места повторяются только в нём: сервис → сервис, школа → школа
  const here=d=>mission.place=place||d;
@@ -842,13 +848,13 @@ function newMission(kind=towOnly?'tow':busOnly?'bus':nextKind(),place){
 function setGoal(p,text){
  mission.p=p;mission.text=text;
  mission.D=route(p)}
-const goalS=()=>{const p=mission.p;return me.a===p.a&&me.b===p.b?p.s:me.a===p.b&&me.b===p.a?p.s:null};
-function advice(){ // куда свернуть: -1, 0, 1 или null (цель на этой улице)
+const goalS=()=>{const p=mission.p;return !p?null:me.a===p.a&&me.b===p.b?p.s:me.a===p.b&&me.b===p.a?p.s:null};
+function advice(){if(!mission.p)return null; // куда свернуть: -1, 0, 1 или null (цель на этой улице)
  const g=goalS();if(g!=null&&!me.turn&&me.s<g+70)return null;
  let best,m=1e10;for(const n of adj[me.b])if(n!==me.a){const d=mission.D[me.b+'-'+n];if(d<m){m=d;best=n}}
  return turnOf(me.a,me.b,best)}
 function arrow(){
- const el=$('arrow'),on=mode==='car'&&mission&&mission.stage!=='repair'&&mission.stage!=='fire'&&!mission.busy;el.style.display=on?'flex':'none';if(!on)return;
+ const el=$('arrow'),on=mode==='car'&&mission&&mission.p&&mission.stage!=='repair'&&mission.stage!=='fire'&&!mission.busy;el.style.display=on?'flex':'none';if(!on)return;
  const {p,f}=carPose(me),d=add(mission.p.n,p,-1),ang=Math.atan2(dot(d,cross(f,p)),dot(d,f))+yaw;
  el.firstChild.style.transform=`rotate(${ang}rad)`;
  const g=goalS();let m;if(g!=null&&!me.turn&&me.s<g+70)m=Math.abs(g-me.s);else{m=1e9;for(const n of adj[me.b])if(n!==me.a)m=Math.min(m,mission.D[me.b+'-'+n]);m+=L(me.a,me.b)-me.s+mission.p.s}
@@ -863,13 +869,13 @@ function minimap(){
  x.strokeStyle='#8b5a2b';x.lineWidth=3;x.setLineDash([5,3]);x.beginPath();const u=uNear(p);for(let i=-20;i<=20;i++){const q=P(tp(u+i*40/RL));i===-20?x.moveTo(...q):x.lineTo(...q)}x.stroke();x.setLineDash([]);
  const mark=(n,t,edge)=>{let [a,b]=P(n);const dx=a-S/2,dy=b-S/2,d=Math.hypot(dx,dy),far=d>S/2-12||dot(n,p)<.9;if(far){if(!edge)return;a=S/2+dx/d*(S/2-12);b=S/2+dy/d*(S/2-12)}x.font='16px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(t,a,b)};
  for(const s of SERVICES)mark(s.n,'🔧');for(const w of wrecks)mark(arc(w.a,w.b,w.s).p,'💥');
- mark(arc(mission.p.a,mission.p.b,mission.p.s).p,'⭐',true);
+ if(mission.p)mark(arc(mission.p.a,mission.p.b,mission.p.s).p,'⭐',true);
  x.fillStyle='#e00000';x.beginPath();x.moveTo(S/2,S/2-9);x.lineTo(S/2+7,S/2+7);x.lineTo(S/2-7,S/2+7);x.fill();x.restore()}
 const SCHOOL=PLACES.find(p=>p.name.includes('Школа')),SHOP=PLACES.find(p=>p.name.includes('Супермаркет')),FIRE_ST=PLACES.find(p=>p.name.includes('Пожарные'));
 const done=(n,text)=>{const k=mission.kind,p=mission.place;award(n);sfx('win');say(`${text} +${n} ⭐`);closeGame();newMission(k,p);if(mission.place)mission.away=false};
 function missionStep(dt){
  if(toastT>0)toastT-=dt;
- if(mode!=='car'||!mission)return;const k=mission.kind;
+ if(mode!=='car'||!mission||!mission.p)return;const k=mission.kind;
  if(mission.stage==='repair'){if(mission.end&&(mission.end-=dt)<=0)done(6,'✅ Машина как новая!');return}
  if(mission.stage==='fire'){fireStep(dt);return}
  if(mission.busy){if(mission.busy==='panel')return;if((mission.t+=dt)<mission.need)return;const next=mission.after;mission.busy=0;next();return}
@@ -1021,7 +1027,7 @@ function drawMine(o,p,f,t){
  else{const shape=SKINS[garage.use][3],col=SKINS[garage.use][1];carBody(o,frm(p,f,4),col,shape);
   if(k&&mission.stage===1&&(k==='pizza'||k==='shop'||k==='back'))box(o,norm(add(p,f,-6/R)),f,5,5,5,k==='pizza'?'#ffffff':'#b5651d',shape==='monster'?33:24)}}
 function missionDraw(o,t){
- if(mode!=='car'||!mission)return;const p=mission.p,n=arc(p.a,p.b,p.s),k=mission.kind;
+ if(mode!=='car'||!mission||!mission.p)return;const p=mission.p,n=arc(p.a,p.b,p.s),k=mission.kind;
  if(mission.stage==='repair'){repairDraw(o,t);return}
  if(mission.stage==='fire'){fireDraw(o,t);return}
  if(k==='bus'){const g=(d,w)=>norm(add(add(n.p,n.f,d/R),n.r,w/R));
@@ -1077,13 +1083,13 @@ const act=(k,on)=>{
  else if(k.startsWith('fix')){if(on)repair(+k.slice(3))}
  else if(k==='grab'){if(on&&!crane.full)grab()}
  else if(k==='skip'){if(on)newMission()}
- else if(k==='gas+'){if(on)setNotch(notch+1)}else if(k==='gas-'){if(on)setNotch(notch-1)}else if(k==='stop'){if(on)setNotch(-2)}else if(k==='rev'){if(on)setRev(-rev)}
+ else if(k==='gas+'){if(on)setNotch(notch+1)}else if(k==='gas-'){if(on)setNotch(notch-1)}else if(k==='stop'){if(on)setNotch(0)}else if(k==='rev'){if(on)setNotch(-1)}
  else if(k==='horn'||k==='beep'){if(on)sfx(k)}
  else keys[k]=on};
 function buildHUD(){
  for(const k in keys)delete keys[k];
  if(mode==='train')return buildCab();
- const rows=!mode?[]:mode==='car'&&mission.stage==='fire'?[[['skip','⏭ Другое задание']]]:mode==='car'&&mission.stage==='repair'?mission.order.reduce((r,i,n)=>{if(n%2===0)r.push([]);r[r.length-1].push(['fix'+i,(i<mission.step?'✅ ':'')+mission.fault.steps[i]]);return r},[]):HUD[mode];
+ const rows=!mode?[]:mode==='car'&&mission.stage==='fire'?[[['skip','⏭ Другое задание']]]:mode==='car'&&mission.stage==='repair'?mission.order.reduce((r,i,n)=>{if(n%2===0)r.push([]);r[r.length-1].push(['fix'+i,(i<mission.step?'✅ ':'')+mission.fault.steps[i]]);return r},[]):mode==='car'?(freeDrive?HUD.car.slice(0,2):HUD.car.slice(1)):HUD[mode];
  $('hud').className=mode==='car'&&mission.stage==='repair'?'small':'';
  $('hud').innerHTML=rows.map(r=>'<div>'+r.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join('')+'</div>').join('');
  for(const b of $('hud').querySelectorAll('button')){const k=b.dataset.k;
@@ -1092,13 +1098,13 @@ function buildHUD(){
 let towOnly=false,busOnly=false,riders=0;
 function setMode(m){
  if(tab)closeSheet();
- follow=null;aim=null;pouring=false;$('game').style.display='none';towOnly=m==='towman';busOnly=m==='bus';riders=0;if(towOnly||busOnly)m='car';yaw=0;
+ follow=null;aim=null;pouring=false;$('game').style.display='none';freeDrive=m==='free';if(freeDrive)m='car';towOnly=m==='towman';busOnly=m==='bus';riders=0;if(towOnly||busOnly)m='car';yaw=0;
  if(me){me.c=me.c??next(me.a,me.b);me=null}
  if(!m&&mode){train.go=true;const n=mode==='car'?carPose(sel).p:mode==='crane'?SITE:mode==='load'?STS[0].n:mode==='air'?planeAt(airK,airT).n:tp(train.u);fly={n,h:1100}}else fly=null;
  if(m==='car'){if(!cars.some(c=>!c.tow))addCar();if(sel&&!sel.tow&&cars.includes(sel))me=sel;else{const v=viewDir(),ci=CITY.reduce((m,c,i)=>dot(c.c,v)>dot(CITY[m].c,v)?i:m,0);const own=()=>cars.filter(c=>!c.tow&&NCITY[c.a]===ci&&NCITY[c.b]===ci);if(!own().length)addCar(ci);me=pick(own().length?own():cars.filter(c=>!c.tow))}sel=me;me.v=0;me.wait=0;me.len=busOnly?56:30;want=0}
  if(m==='air'&&!airPick){const v=viewDir(),ap=AIRPORTS.reduce((a,b)=>dot(b.n,v)>dot(a.n,v)?b:a);airPick=true;watchAir(ap);return}
  if(m==='air')airPick=false;
- if(m==='train'){train.v=0;train.score=0;notch=0;rev=1;train.dir=1;toastT=0}
+ if(m==='train'){train.v=0;train.score=0;notch=0;train.dir=1;toastT=0}
  if(m==='crane')crane.done=0;
  if(m==='load'){first=false;$('view').textContent='👁 1 лицо'}
  mode=m;$('tcol').style.display=$('tfr').style.display=m==='train'?'':'none';paused=false;pts.clear();$('pause').textContent='⏸ Пауза';
@@ -1116,9 +1122,9 @@ function hint(){
  if(!mode)return;let t=`⭐ ${stars}<br>`;
  if(mode==='car'){const rep=mission.stage==='repair'||mission.stage==='fire',a=rep?null:advice();
   t+=toastT>0?toast:mission.text;
-  if(!rep){t+=`<br>${Math.round(me.v/2)} км/ч · `+(why||(a==null?(mission.busy?'⏳ Подожди…':'⭐ Почти приехали'):['подсказка: ⬅ налево','подсказка: ⬆ прямо','подсказка: ➡ направо'][a+1]));
+  if(!rep){t+=`<br>${Math.round(me.v/2)} км/ч`+(freeDrive?(why?' · '+why:''):' · '+(why||(a==null?(mission.busy?'⏳ Подожди…':'⭐ Почти приехали'):['⬅ поверну налево','⬆ еду прямо','➡ поверну направо'][a+1])));
    const got=me.c!=null?turnOf(me.a,me.b,me.c):0;
-   for(const b of $('hud').querySelectorAll('[data-k^=want]')){const w=+b.dataset.k.slice(4);b.disabled=way(me.a,me.b,w)==null;b.className=(w===got?'on':'')+(w===a?' tip':'')}}}
+   for(const b of $('hud').querySelectorAll('[data-k^=want]')){const w=+b.dataset.k.slice(4);b.disabled=way(me.a,me.b,w)==null;b.className=w===got?'on':''}}}
  if(mode==='train'){const i=nearSt(),d=ahead(STS[i].stop),[j,m]=nextSt();
   t+=`Остановок: ${train.score} · В поезде: ${train.pax} 🧍<br>`+(toastT>0?toast+'<br>':'')+(train.block?'🚗 На переезде машина, ждём':Math.abs(d)<60?(train.served===i?'✅ Отлично! Поехали дальше':STS[i].city.flag+' '+STS[i].city.name+': тормози'):`${STS[j].city.flag} ${STS[j].city.name}: ${Math.round(m/5)} м`)}
  if(mode==='air'){const q=planeAt(airK,airT);t+=`✈️ ${q.from.city.flag} ${q.from.city.name} → ${q.to.city.flag} ${q.to.city.name}<br>`+['Стоит у терминала','Едет на взлётную полосу','Разгон и взлёт!','Летит','Посадка','Едет к терминалу'][q.st]}
