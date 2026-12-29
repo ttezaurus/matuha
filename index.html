@@ -49,11 +49,16 @@ body.night #sheet{background:#141b2cf2;color:#e8edf8}body.night #sheet button{ba
 #hud #lever{display:flex;flex-direction:column;gap:6px;width:112px;height:auto;padding:6px;background:none;border:0;box-shadow:none}
 body.night #hud #lever{background:none}#hud #cab #lever button{width:100%;min-height:46px;font-size:19px;font-weight:700}#hud #cab #lever button.on{background:#ffd400;color:#111}
 #pitchbox{grid-column:1/-1;display:block;font-size:15px;text-align:center}#pitchbox input{width:100%;height:36px}#pitchbox span{display:flex;justify-content:space-between;opacity:.7}
-</style></head><body><canvas></canvas><div id="tags"></div><div class="bar tabs" id="top" style="top:env(safe-area-inset-top)"><button data-tab="cities">🌍 Города</button><button data-tab="houses">🏠 Дома</button><button data-tab="quests">⭐ Задания</button></div>
+#snd{position:fixed;z-index:30;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:460px;margin:auto;display:none;overflow-y:auto;background:#fff;color:#1d2433;border-radius:18px;padding:12px;box-shadow:0 6px 30px #0008;font:15px system-ui,sans-serif}
+#snd header{display:flex;justify-content:space-between;align-items:center;font-size:19px;margin-bottom:8px}#snd button,#snd .pick{min-width:46px;min-height:44px;border:0;border-radius:12px;background:#eef1f7;color:inherit;font-size:17px;display:flex;align-items:center;justify-content:center}
+#snd .wide{width:100%;margin-bottom:8px}#snd>label{display:block;margin:8px 0}#snd input[type=range]{width:100%;height:32px}#snd h4{margin:14px 0 2px}#snd p{margin:0 0 6px;opacity:.6}
+#snd .row{display:flex;align-items:center;gap:6px;padding:4px 0}#snd .row span{flex:1}#snd small{display:block;opacity:.55;font-size:11px}#snd .pick{position:relative;overflow:hidden}#snd .pick input{position:absolute;inset:0;opacity:0;width:100%}
+body.night #snd{background:#1b2338;color:#e8edf8}body.night #snd button,body.night #snd .pick{background:#2b3655}
+</style></head><body><div id="snd"></div><canvas></canvas><div id="tags"></div><div class="bar tabs" id="top" style="top:env(safe-area-inset-top)"><button data-tab="cities">🌍 Города</button><button data-tab="houses">🏠 Дома</button><button data-tab="quests">⭐ Задания</button></div>
 <div class="bar tabs" id="bottom" style="bottom:env(safe-area-inset-bottom)"><button data-tab="transport">🚗 Транспорт</button><button id="night">🌙 Ночь</button><button data-tab="setup">⚙️ Режим</button><button id="home">🪐 Планета</button></div>
 <div id="sheet"></div>
 <div id="s-transport" hidden><button data-play="free">🚗 Машина</button><button data-play="bus">🚌 Автобус</button><button data-play="towman">🚚 Эвакуатор</button><button data-play="train">🚆 Поезд</button><button data-play="air">✈️ Самолёт</button><button data-play="tram">🚋 Трамвай</button><button id="ships">🚢 Корабли</button><button id="shop">🎨 Гараж</button></div>
-<div id="s-setup" hidden><button id="pause">⏸ Пауза</button><button id="train">🚆 Поезд стоп/пуск</button><button id="auto">🚦 Светофор: авто</button><button id="crash">💥 Авария</button><button id="plus">+ 🚗 Больше машин</button><button id="minus">− 🚗 Меньше машин</button><button id="north">🧭 На север</button><label id="pitchbox">📐 Камера при зуме<input id="pitch" type="range" min="0.2" max="1.32" step="0.02"><span><small>в землю</small><small>горизонтально</small></span></label></div>
+<div id="s-setup" hidden><button id="pause">⏸ Пауза</button><button id="train">🚆 Поезд стоп/пуск</button><button id="auto">🚦 Светофор: авто</button><button id="crash">💥 Авария</button><button id="plus">+ 🚗 Больше машин</button><button id="minus">− 🚗 Меньше машин</button><button id="north">🧭 На север</button><button id="sndbtn">🎚 Звуки</button><label id="pitchbox">📐 Камера при зуме<input id="pitch" type="range" min="0.2" max="1.32" step="0.02"><span><small>в землю</small><small>горизонтально</small></span></label></div>
 <noscript><div style="position:fixed;inset:35% 16px auto;z-index:9;background:#fff;color:#123;border-radius:16px;padding:16px;text-align:center;font-size:18px">Игра здесь не запускается.<br>Откройте этот файл в браузере (например, Chrome).</div></noscript><canvas id="map" width="130" height="130"></canvas><div id="garage"></div><div id="game"></div><div id="msg"></div><div id="arrow"><svg viewBox="0 0 40 40" width="56" height="56"><path d="M20 2 36 22H26V38H14V22H4Z" fill="#ffd400" stroke="#123" stroke-width="2.5"/></svg><b></b></div><div id="stop" class="tag"></div><div id="hud"></div>
 <div class="bar" id="gbar" style="top:env(safe-area-inset-top);display:none"><button id="exit"aria-label="Выйти">✖</button><button id="tcol" style="display:none" aria-label="Цвет поезда">🎨</button><button id="tfr" style="display:none">🚃 Грузовой</button><button id="mute">🔊</button><button id="north2">🧭</button><button id="night2">🌙</button><button id="view">👁 1 лицо</button></div>
 <script>
@@ -751,7 +756,7 @@ function openTab(k){
   group('Помощь',[at('🔧 Ремонт машин','fix',SERVICE),at('⛽ Заправка','gas',GAS),at('🚒 Пожар','fire',PLACES.find(p=>p.name.includes('Пожарные'))),['🚚 Авария',()=>setMode('towman')]]);
   group('Учёба и стройка',[at('🏫 Школа','school',SCHOOL),['🏗 Подъёмный кран',()=>setMode('crane')],['🚂 Погрузка поезда',()=>setMode('load')]])}
  if(bottom){const g=document.createElement('div');g.className='grid';g.dataset.home='s-'+k;g.append(...$('s-'+k).children);el.appendChild(g);
-  g.onclick=e=>{const id=e.target.id;if(e.target.dataset.play||id==='shop'||id==='crash'||id==='north')closeSheet()}}
+  g.onclick=e=>{const id=e.target.id;if(e.target.dataset.play||id==='shop'||id==='crash'||id==='north'||id==='sndbtn')closeSheet()}}
  el.scrollTop=0}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>openTab(b.dataset.tab);
 let DYN=new Float32Array(1<<20),last=0;function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;
@@ -813,6 +818,24 @@ function wheelStep(dt){if(!wheelH)return;if(mode||fly||pts.size){wheelH=0;return
 $('home').onclick=()=>{follow=null;fly={n:HQ.c,h:16500}};$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Дальше':'⏸ Пауза'};
 $('train').onclick=()=>train.go=!train.go;$('auto').onclick=e=>{auto=!auto;e.target.textContent=auto?'🚦 Светофор: авто':'🚦 Светофор: ручной'};
 $('pitch').value=camPitch;$('pitch').oninput=e=>{camPitch=+e.target.value;try{localStorage.setItem('pitch',camPitch)}catch(x){}};
+// ── окно настроек звука ──
+const DEMO={bell:()=>{bellHit(.06);bellHit(.06,.5)},siren:()=>{tone(620,.8,'sawtooth',.05,1180);tone(1180,.8,'sawtooth',.05,620,.8)},
+ engine:()=>tone(55,1,'sawtooth',.1,110),train:()=>{for(const w of [0,.11,.5,.61]){noise(.07,420,'lowpass',.3,w);tone(95,.07,'sine',.13,60,w)}},tram:()=>tone(60,1,'sawtooth',.08,70),
+ crane:()=>noise(.8,1500,'bandpass',.08,0,5),water:()=>noise(.8,900,'bandpass',.12),birds:()=>{for(let i=0;i<3;i++)tone(2600,.09,'sine',.04,3200,i*.13)},night:()=>{for(let i=0;i<5;i++)tone(4300,.04,'sine',.03,4300,i*.07)},ding:()=>{bellHit(.09);bellHit(.09,.45)}};
+function preview(k){audio();if(!AC)return;if(FILES[k])return shot(k);bus(groupOf(k),()=>DEMO[k]?DEMO[k]():synth(k))}
+function showSounds(){audio();const el=$('snd');el.style.display='block';
+ const draw=()=>{const y=el.scrollTop;el.innerHTML=`<header><b>🎚 Звуки</b><button id="sclose" aria-label="Закрыть">✖</button></header><button id="son" class="wide">${mute?'🔇 Звук выключен':'🔊 Звук включён'}</button>`+
+   GROUPS.map(([k,n])=>`<label>${n}<input type="range" min="0" max="1.5" step="0.05" value="${VOL[k]}" data-v="${k}"></label>`).join('')+'<h4>Свои звуки</h4><p>mp3, wav или m4a, до 5 МБ</p>'+
+   SOUNDS.map(([k,n])=>`<div class="row"><span>${n}<small>${k}${FILES[k]?' · свой ✅':''}</small></span><button data-p="${k}" aria-label="Послушать">▶</button><label class="pick">📁<input type="file" accept="audio/*" data-f="${k}"></label>${FILES[k]?`<button data-r="${k}" aria-label="Вернуть обычный">↺</button>`:''}</div>`).join('');
+  el.scrollTop=y;$('sclose').onclick=()=>el.style.display='none';$('son').onclick=()=>{$('mute').click();draw()};
+  for(const i of el.querySelectorAll('[data-v]'))i.oninput=()=>setVol(i.dataset.v,+i.value);
+  for(const b of el.querySelectorAll('[data-p]'))b.onclick=()=>preview(b.dataset.p);
+  for(const b of el.querySelectorAll('[data-r]'))b.onclick=async()=>{const k=b.dataset.r;delete FILES[k];await sdb(s=>s.delete(k));draw()};
+  for(const i of el.querySelectorAll('[data-f]'))i.onchange=async()=>{const file=i.files[0],k=i.dataset.f;if(!file)return;
+   if(file.size>5e6)return alert('Файл больше 5 МБ');let buf;try{buf=await decode(await file.arrayBuffer())}catch(e){return alert('Не получилось прочитать этот звук. Попробуй mp3 или wav.')}
+   FILES[k]=buf;const saved=await sdb(s=>s.put(file,k));if(saved==null)alert('Звук работает, но сохранить его не получилось');draw();shot(k)}};
+ draw();setTimeout(draw,600)}
+$('sndbtn').onclick=showSounds;
 let shipI=0;$('ships').onclick=()=>{closeSheet();sel=null;watchShip(SHIPS[shipI++%SHIPS.length])};
 $('crash').onclick=()=>{const c=pick(cars.filter(c=>!c.tow&&c!==me));if(c){const p=carPose(c).p;crashCar(c);follow=null;fly={n:p,h:900}}};
 $('plus').onclick=addCar;$('minus').onclick=()=>{for(let i=cars.length-1;i>=0;i--)if(!cars[i].tow){if(cars.splice(i,1)[0]===sel)sel=null;break}};
@@ -830,30 +853,58 @@ let stars=0;try{stars=+localStorage.getItem('stars')||0}catch(e){}
 function award(n){stars+=n;try{localStorage.setItem('stars',stars)}catch(e){}}
 // ── звуки (синтезируются, без файлов) ──
 let AC,engine,eg,mute=false,bell=0,siren=0;try{mute=localStorage.getItem('mute')==='1'}catch(e){}
-function audio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();engine=AC.createOscillator();engine.type='sawtooth';const lp=AC.createBiquadFilter();lp.frequency.value=380;eg=AC.createGain();eg.gain.value=0;engine.connect(lp);lp.connect(eg);eg.connect(AC.destination);engine.start()}if(AC.state==='suspended')AC.resume()}
+// ── настройки звука: громкость по группам и свои файлы ──
+const GROUPS=[['all','🔊 Общая громкость'],['sig','📯 Гудки и сигналы'],['motor','🚗 Моторы и колёса'],['fx','🔧 Игры и эффекты'],['amb','🐦 Природа']];
+const SOUNDS=[ // ключ, название, группа
+ ['horn','Гудок поезда','sig'],['beep','Клаксон машины','sig'],['ding','Колокол на вокзале','sig'],['ding2','Звонок трамвая и «правильно»','sig'],['bell','Переезд','sig'],['siren','Пожарная сирена','sig'],
+ ['engine','Мотор машины','motor'],['train','Стук колёс поезда','motor'],['tram','Мотор трамвая','motor'],['crane','Мотор крана','motor'],['start','Запуск двигателя','motor'],
+ ['clunk','Щелчок и стук','fx'],['ratchet','Трещотка','fx'],['winch','Лебёдка эвакуатора','fx'],['water','Вода и заправка','fx'],['hiss','Огонь погас','fx'],['beep2','Выбор груза','fx'],['win','Победа','fx'],['no','Ошибка','fx'],
+ ['birds','Птицы днём','amb'],['night','Сверчки ночью','amb']];
+let VOL={all:1,sig:1,motor:1,fx:1,amb:1},BUS='fx';const GAIN={},FILES={},LOOPS={},SHOT={};
+try{Object.assign(VOL,JSON.parse(localStorage.getItem('vol')||'{}'))}catch(e){}
+const setVol=(k,v)=>{VOL[k]=v;if(GAIN[k])GAIN[k].gain.value=v;try{localStorage.setItem('vol',JSON.stringify(VOL))}catch(e){}};
+const out=()=>GAIN[BUS]||GAIN.fx,bus=(b,fn)=>{const p=BUS;BUS=b;fn();BUS=p},groupOf=k=>(SOUNDS.find(s=>s[0]===k)||[0,0,'fx'])[2];
+// свои файлы хранятся в памяти браузера (IndexedDB)
+const sdb=fn=>new Promise(res=>{try{const r=indexedDB.open('minicity-sounds',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>res(null);
+ r.onsuccess=()=>{try{const t=r.result.transaction('s','readwrite'),q=fn(t.objectStore('s'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}});
+const decode=buf=>new Promise((ok,bad)=>{const p=AC.decodeAudioData(buf,ok,bad);if(p&&p.catch)p.catch(()=>{})});
+async function loadSound(k){const b=await sdb(s=>s.get(k));if(!b||!AC)return;try{FILES[k]=await decode(await b.arrayBuffer())}catch(e){}}
+function shot(k){const b=FILES[k];if(!b||!AC||mute)return;if(SHOT[k])try{SHOT[k].stop()}catch(e){}
+ const s=AC.createBufferSource();s.buffer=b;s.connect(GAIN[groupOf(k)]);s.start();SHOT[k]=s}
+// зацикленный свой звук: держится, пока его просят каждый кадр
+const WANT={};
+function loops(){for(const k in LOOPS)if(!WANT[k]||mute||paused||LOOPS[k].buffer!==FILES[k]){try{LOOPS[k].stop()}catch(e){}delete LOOPS[k]}
+ for(const k in WANT){const b=FILES[k];if(b&&!mute&&!paused){let s=LOOPS[k];if(!s){s=LOOPS[k]=AC.createBufferSource();s.buffer=b;s.loop=true;s.connect(GAIN[groupOf(k)]);s.start()}s.playbackRate.value=WANT[k]}delete WANT[k]}}
+function audio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();
+  for(const [k] of GROUPS){GAIN[k]=AC.createGain();GAIN[k].gain.value=VOL[k];GAIN[k].connect(k==='all'?AC.destination:GAIN.all)}
+  engine=AC.createOscillator();engine.type='sawtooth';const lp=AC.createBiquadFilter();lp.frequency.value=380;eg=AC.createGain();eg.gain.value=0;engine.connect(lp);lp.connect(eg);eg.connect(GAIN.motor);engine.start();
+  for(const [k] of SOUNDS)loadSound(k)}
+ if(AC.state==='suspended')AC.resume()}
 addEventListener('pointerdown',audio,true);addEventListener('keydown',audio,true);
-function tone(f,dur,type='square',vol=.08,to=f,wait=0){if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+wait;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur)}
+function tone(f,dur,type='square',vol=.08,to=f,wait=0){if(!AC||mute)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+wait;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out());o.start(t);o.stop(t+dur)}
 let NB;
 function noise(dur,freq,type='lowpass',vol=.1,wait=0,q=1){if(!AC||mute)return;
  if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime+wait;s.buffer=NB;f.type=type;f.frequency.value=freq;f.Q.value=q;
- g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.02,dur/3));g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+ g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.02,dur/3));g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(out());s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 // протяжный сигнал: несколько расстроенных голосов с плавным нарастанием
 function chord(freqs,dur,vol,cut){if(!AC||mute)return;const t=AC.currentTime,g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+dur-.25);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);g.connect(AC.destination);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+dur-.25);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);g.connect(out());
  for(const v of freqs)for(const d of [-4,4]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=v;o.detune.value=d;o.connect(f);o.start(t);o.stop(t+dur)}}
 const bellHit=(vol,wait=0)=>{for(const [f,a,d] of [[830,1,.7],[1660,.5,.45],[2290,.35,.3],[3540,.15,.2]])tone(f,d,'sine',vol*a,f,wait)};
 // свои звуки: положи файл рядом с index.html и впиши имя, например horn:'horn.mp3'
 // ключи: horn, beep, ding2, clunk, start, win, no, birds
 const MY_SOUNDS={};
-const own=k=>{if(!MY_SOUNDS[k])return false;if(!mute)new Audio(MY_SOUNDS[k]).play().catch(()=>{});return true};
+const own=k=>{if(FILES[k]){shot(k);return true}if(!MY_SOUNDS[k])return false;if(!mute){const a=new Audio(MY_SOUNDS[k]);a.volume=Math.min(1,VOL.all*VOL[groupOf(k)]);a.play().catch(()=>{})}return true};
 let amb=2;
-function ambience(dt){if(mute||paused||h>5000&&!mode||(amb-=dt)>0)return;amb=1.5+Math.random()*3;
- if(night>.5){for(let i=0;i<5;i++)tone(4300,.04,'sine',.012,4300,i*.07);return}
- if(Math.random()<.75){if(own('birds'))return;const f=2300+Math.random()*1200;for(let i=0;i<2+(Math.random()*3|0);i++)tone(f,.09,'sine',.025,f*(1.15+Math.random()*.3),i*.13)}
- else if(Math.random()<.5)chord([392,494],.3,.008,1200);else noise(2.5,350,'lowpass',.04)}
-function sfx(k){
- if(own(k))return;
+function ambience(dt){if(mute||paused||h>5000&&!mode)return;const k=night>.5?'night':'birds';if(FILES[k]){WANT[k]=1;return}
+ if((amb-=dt)>0)return;amb=1.5+Math.random()*3;
+ bus('amb',()=>{if(night>.5){for(let i=0;i<5;i++)tone(4300,.04,'sine',.012,4300,i*.07);return}
+  if(Math.random()<.75){if(own('birds'))return;const f=2300+Math.random()*1200;for(let i=0;i<2+(Math.random()*3|0);i++)tone(f,.09,'sine',.025,f*(1.15+Math.random()*.3),i*.13)}
+  else if(Math.random()<.5)chord([392,494],.3,.008,1200);else noise(2.5,350,'lowpass',.04)})}
+let waterT=0;const water=(f,v)=>{if(FILES.water)waterT=.15;else bus('fx',()=>noise(.07,f,'bandpass',v))};
+function sfx(k){if(own(k))return;bus(groupOf(k),()=>synth(k))}
+function synth(k){
  if(k==='horn'){chord([233,277,349],1.5,.07,1800);noise(1.3,900,'bandpass',.025)}
  if(k==='beep')chord([415,523],.45,.06,2600);
  if(k==='beep2')tone(900,.12,'square',.05);
@@ -869,18 +920,24 @@ function sfx(k){
 let rumble=0,odo=0,puff=0;
 function sounds(dt){
  if(!AC)return;ambience(dt);let f=40,v=0;
- if(mode==='car'){const gear=me.v%80;f=38+gear*.55+me.v*.16;v=mission.stage==='repair'||mission.stage==='fire'?0:.045+(keys.gas?.04:0);
+ bus('motor',()=>{
+ if(mode==='car'){const on=mission.stage!=='repair'&&mission.stage!=='fire';if(FILES.engine){if(on)WANT.engine=.7+me.v/400;return}
+  const gear=me.v%80;f=38+gear*.55+me.v*.16;v=on?.045+(keys.gas?.04:0):0;
   if(v&&(puff-=dt)<0){puff=Math.max(.045,.13-me.v*.0004);noise(.06,160+me.v,'lowpass',.05+(keys.gas?.05:0))}
   if(me.v>60&&Math.random()<dt*12)noise(.14,900,'bandpass',.012+me.v*.00006)}
- if(mode==='train'){f=28+Math.abs(train.v)*.2;v=.03;odo+=Math.abs(train.v)*dt;
+ if(mode==='train'){const sp=Math.abs(train.v);if(FILES.train){if(sp>5)WANT.train=.7+sp/300;return}
+  f=28+sp*.2;v=.03;odo+=sp*dt;
   if(odo>85){odo=0;for(const w of [0,.11]){noise(.07,420,'lowpass',.28,w);tone(95,.07,'sine',.13,60,w)}}
-  if((rumble-=dt)<0&&Math.abs(train.v)>5){rumble=.18;noise(.3,220,'lowpass',.05+Math.abs(train.v)*.0004)}}
- if(mode==='crane'&&['left','right','up','down','near','far'].some(k=>keys[k])||mode==='load'&&load.todo.length){f=95;v=.04;if((puff-=dt)<0){puff=.07;noise(.05,1500,'bandpass',.03,0,5)}}
+  if((rumble-=dt)<0&&sp>5){rumble=.18;noise(.3,220,'lowpass',.05+sp*.0004)}}
+ if(mode==='tram'){const T=TRAMS[tramK];if(!T.stopped&&T.wait<=0){if(FILES.tram)WANT.tram=1;else{f=62;v=.025}}}
+ if(mode==='crane'&&['left','right','up','down','near','far'].some(k=>keys[k])||mode==='load'&&load.todo.length){if(FILES.crane)WANT.crane=1;else{f=95;v=.04;if((puff-=dt)<0){puff=.07;noise(.05,1500,'bandpass',.03,0,5)}}}});
  engine.frequency.setTargetAtTime(f,AC.currentTime,.08);eg.gain.setTargetAtTime(mute||paused?0:v,AC.currentTime,.08);
  let ring=false;if(mode==='car'){const x=!me.turn&&xNext(me.a,me.b,me.s-30);ring=x&&Math.abs(x.s-me.s)<260&&closed(x)}
  if(mode==='train')ring=crossings.some(c=>Math.abs(ahead(c.u))<200);
- if(ring&&(bell-=dt)<0){bell=.5;bellHit(.05)}
- if(mode==='car'&&mission&&mission.kind==='fire'&&mission.stage!=='fire'&&(siren-=dt)<0){siren=1.6;tone(620,.8,'sawtooth',.035,1180);tone(1180,.8,'sawtooth',.035,620,.8)}}
+ if(ring){if(FILES.bell)WANT.bell=1;else if((bell-=dt)<0){bell=.5;bus('sig',()=>bellHit(.05))}}
+ if(mode==='car'&&mission&&mission.kind==='fire'&&mission.stage!=='fire'){if(FILES.siren)WANT.siren=1;else if((siren-=dt)<0){siren=1.6;bus('sig',()=>{tone(620,.8,'sawtooth',.035,1180);tone(1180,.8,'sawtooth',.035,620,.8)})}}
+ if((waterT-=dt)>0)WANT.water=1;
+ loops()}
 // ── задания ──
 let mission=null,order=0,toast='',toastT=0;
 const KINDS=['pizza','school','fire','tow','gas','shop','back'],say=t=>{toast=t;toastT=3};
@@ -1011,7 +1068,7 @@ function fuelGame(win){const need=pick(['Дизель','Бензин']);fuel=0;p
   const e=panel(`<b>Держи кнопку и залей до зелёной зоны</b><div class="tank"><i></i><u></u></div><div><button id="pour">⛽ Лить</button></div>`),p=e.querySelector('#pour');
   p.onpointerdown=ev=>{ev.preventDefault();p.setPointerCapture(ev.pointerId);pouring=true};
   p.onpointerup=p.onpointercancel=()=>{pouring=false;if(fuel>=72&&fuel<=93){const w=fuelWin;fuelWin=null;closeGame();if(w)w()}};p.oncontextmenu=ev=>ev.preventDefault()}}
-function fuelStep(dt){if(!pouring)return;fuel+=dt*32;if(fuel>100){fuel=0;pouring=false;sfx('no')}const i=document.querySelector('#game .tank i');if(i)i.style.width=fuel+'%';noise(.07,1400,'bandpass',.05)}
+function fuelStep(dt){if(!pouring)return;fuel+=dt*32;if(fuel>100){fuel=0;pouring=false;sfx('no')}const i=document.querySelector('#game .tank i');if(i)i.style.width=fuel+'%';water(1400,.05)}
 // ── тушение пожара ──
 let aim=null;
 const fireFrame=()=>{const p=mission.p,road=arc(p.a,p.b,p.s).p,d=add(road,p.n,-1);return frm(p.n,d)};
@@ -1022,7 +1079,7 @@ function fireStep(dt){
  if(aim){const P=fireFrame();let m=70;WINDOWS.forEach(([y,z],i)=>{if(F[i]<=0)return;const w=P(26,y,z),q=CAM.m.map((r,j)=>dot(r,w)+CAM.t[j]);if(q[2]>-1)return;const k=CAM.k/-q[2],d=Math.hypot(innerWidth/2+q[0]*k-aim[0],innerHeight/2-q[1]*k-aim[1]);if(d<m){m=d;hit=i}})}
  mission.hit=hit;if(hit>=0){F[hit]-=dt*.8;if(F[hit]<=0){F[hit]=0;sfx('hiss')}}
  F.forEach((v,i)=>{if(v>0&&i!==hit)F[i]=Math.min(1,v+dt*.04)});
- if(aim)noise(.07,900,'bandpass',.09);if(Math.random()<dt*14*F.reduce((a,b)=>a+b,0)/6)noise(.03,2500,'highpass',.06);
+ if(aim)water(900,.09);if(Math.random()<dt*14*F.reduce((a,b)=>a+b,0)/6)noise(.03,2500,'highpass',.06);
  if(F.every(v=>v<=0)){aim=null;mission.stage=0;done(5,'💧 Пожар потушен!');buildHUD()}}
 function fireDraw(o,t){
  const P=fireFrame(),F=mission.fire,flat=(x,y0,y1,z0,z1,col)=>face(o,[P(x,y0,z0),P(x,y1,z0),P(x,y1,z1),P(x,y0,z1)],col);
