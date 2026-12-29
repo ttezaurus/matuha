@@ -52,7 +52,7 @@ body.night #hud #lever{background:none}#hud #cab #lever button{width:100%;min-he
 </style></head><body><canvas></canvas><div id="tags"></div><div class="bar tabs" id="top" style="top:env(safe-area-inset-top)"><button data-tab="cities">🌍 Города</button><button data-tab="houses">🏠 Дома</button><button data-tab="quests">⭐ Задания</button></div>
 <div class="bar tabs" id="bottom" style="bottom:env(safe-area-inset-bottom)"><button data-tab="transport">🚗 Транспорт</button><button id="night">🌙 Ночь</button><button data-tab="setup">⚙️ Режим</button><button id="home">🪐 Планета</button></div>
 <div id="sheet"></div>
-<div id="s-transport" hidden><button data-play="free">🚗 Машина</button><button data-play="bus">🚌 Автобус</button><button data-play="towman">🚚 Эвакуатор</button><button data-play="train">🚆 Поезд</button><button data-play="air">✈️ Самолёт</button><button id="ships">🚢 Корабли</button><button id="shop">🎨 Гараж</button></div>
+<div id="s-transport" hidden><button data-play="free">🚗 Машина</button><button data-play="bus">🚌 Автобус</button><button data-play="towman">🚚 Эвакуатор</button><button data-play="train">🚆 Поезд</button><button data-play="air">✈️ Самолёт</button><button data-play="tram">🚋 Трамвай</button><button id="ships">🚢 Корабли</button><button id="shop">🎨 Гараж</button></div>
 <div id="s-setup" hidden><button id="pause">⏸ Пауза</button><button id="train">🚆 Поезд стоп/пуск</button><button id="auto">🚦 Светофор: авто</button><button id="crash">💥 Авария</button><button id="plus">+ 🚗 Больше машин</button><button id="minus">− 🚗 Меньше машин</button><button id="north">🧭 На север</button><label id="pitchbox">📐 Камера при зуме<input id="pitch" type="range" min="0.2" max="1.32" step="0.02"><span><small>в землю</small><small>горизонтально</small></span></label></div>
 <noscript><div style="position:fixed;inset:35% 16px auto;z-index:9;background:#fff;color:#123;border-radius:16px;padding:16px;text-align:center;font-size:18px">Игра здесь не запускается.<br>Откройте этот файл в браузере (например, Chrome).</div></noscript><canvas id="map" width="130" height="130"></canvas><div id="garage"></div><div id="game"></div><div id="msg"></div><div id="arrow"><svg viewBox="0 0 40 40" width="56" height="56"><path d="M20 2 36 22H26V38H14V22H4Z" fill="#ffd400" stroke="#123" stroke-width="2.5"/></svg><b></b></div><div id="stop" class="tag"></div><div id="hud"></div>
 <div class="bar" id="gbar" style="top:env(safe-area-inset-top);display:none"><button id="exit"aria-label="Выйти">✖</button><button id="tcol" style="display:none" aria-label="Цвет поезда">🎨</button><button id="tfr" style="display:none">🚃 Грузовой</button><button id="mute">🔊</button><button id="north2">🧭</button><button id="night2">🌙</button><button id="view">👁 1 лицо</button></div>
@@ -208,6 +208,7 @@ function buildCab(){
  for(const b of $('lever').children)b.onpointerdown=e=>{e.preventDefault();if(pilot){pilot=false;flags()}setNotch(+b.dataset.n)};
  setNotch(notch)}
 function moveTrain(dt){
+ tramStep(dt);
  let v=train.v;const i=nearSt(),d=ahead(STS[i].stop),open=train.served!==i;
  if(mode==='train'&&!pilot){
   const slow=k=>v-=Math.sign(v)*Math.min(Math.abs(v),k*dt),way=Math.sign(notch),max=Math.abs(notch)*85,top=Math.abs(d)>900?max*2:max;
@@ -358,7 +359,93 @@ function windows(o,n,f,l,w,h,base=0){for(let z=12;z<h-8;z+=22){glow=(z/22+l|0)%3
 function tree(o,n,f,s){const P=frm(n,f);box(o,n,f,1.8,1.8,s,'#8b5a2b');const col=['#3fae3a','#57c944','#2f8f46','#8ad24a'][rand()*4|0];
  if(rand()<.35){for(let k=0;k<2;k++){const z=s*(.8+k*.8),w=s*(1.05-k*.3),q=i=>P(Math.cos(i*1.047)*w,Math.sin(i*1.047)*w,z);for(let i=0;i<6;i++)face(o,[q(i),q(i+1),P(0,0,z+s*1.5)],shade(col,.78+i%3*.1))}}
  else ball(o,P,0,0,s*1.7,s*.95,s*1.05,col,6,3)}
-const BUILT=new Map(),free=(n,r)=>{let ok=!roadNear(n,60)&&railNear(n,135)<0&&PLACES.every(p=>dist(p.n,n)>165)&&HOMES.every(h=>dist(h.n,n)>80)&&dist(n,SITE)>270&&!airNear(n,370);
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+// ── горы с тоннелями: отдельно для поезда и для дороги ──
+const MOUNTS=[],MHS=new Map();
+const inMount=(p,d=220)=>{let hit=false;hnear(MHS,p,q=>{if(!hit&&dist(p,q)<d)hit=true});return hit};
+{const LEN=620,okAt=(q,road)=>isLand(q.p)&&CITY.every(c=>dist(c.c,q.p)>(c===HQ?2000:950))&&!airNear(q.p,480)&&STS.every(s=>dist(s.n,q.p)>800)&&!inMount(q.p,220)&&
+  crossings.every(c=>dist(c.p,q.p)>260)&&[-190,-120,120,190].every(k=>{const m=norm(add(q.p,q.r,k/R));return isLand(m)&&!roadNear(m,50)&&railNear(m,50)<0})&&(!road||railNear(q.p,240)<0);
+ const good=(at,a,road)=>{for(let s=a-60;s<=a+LEN+60;s+=40)if(!okAt(at(s),road))return false;return true};
+ const add1=m=>{MOUNTS.push(m);for(let s=m.s0;s<=m.s1;s+=40)for(const k of [-150,0,150]){const q=m.at(s),v=norm(add(q.p,q.r,k/R));hadd(MHS,v,v)}};
+ const far=p=>MOUNTS.every(m=>dist(m.at((m.s0+m.s1)/2).p,p)>1600);
+ for(let a=300,n=0;a<TLEN-LEN-300&&n<7;a+=90)if(far(rail(a+LEN/2).p)&&good(rail,a,false)){add1({kind:'rail',at:rail,s0:a,s1:a+LEN});n++;a+=2500}
+ let n=0;for(const [a,b] of E.values()){if(n>=7)break;if(NCITY[a]===NCITY[b])continue;const len=L(a,b),at=s=>arc(a,b,s);
+  for(let s=200;s<len-LEN-200;s+=90)if(far(at(s+LEN/2).p)&&good(at,s,true)){add1({kind:'road',at,a,b,len,s0:s,s1:s+LEN});n++;break}}}
+// внутренний контур арки и внешний контур горы в поперечном разрезе
+const ARCH=[[-48,0],[-48,42],[-30,64],[30,64],[48,42],[48,0]];
+for(const m of MOUNTS){const N_=8,sec=[];
+ for(let i=0;i<=N_;i++){const t=i/N_,e=.62+.38*Math.sin(Math.PI*t),H=(150+rand()*55)*e+(i%2?12:0),W=185*e+25,q=m.at(m.s0+(m.s1-m.s0)*t),j=()=>(rand()-.5)*20;
+  const pr=[[-W,0],[-W*.66+j(),H*.5+j()],[-W*.28+j(),Math.max(86,H*.86+j())],[j(),Math.max(96,H)],[W*.28+j(),Math.max(86,H*.84+j())],[W*.66+j(),H*.46+j()],[W,0]];
+  sec.push({q,H,pts:pr.map(([x,z])=>mul(norm(add(q.p,q.r,x/R)),R+z)),z:pr.map(p=>p[1])})}
+ for(let i=0;i<N_;i++){const A=sec[i],B=sec[i+1],o=chunk(m.at(m.s0+(m.s1-m.s0)*(i+.5)/N_).p);
+  for(let k=0;k<6;k++){const z=(A.z[k]+A.z[k+1]+B.z[k]+B.z[k+1])/4,col=z>135?'#eef2f8':z>95?'#8d8478':z>50?'#7d7466':'#5f8a4a';
+   face(o,[A.pts[k],A.pts[k+1],B.pts[k+1]],shade(col,.86+((i+k)%3)*.09));face(o,[A.pts[k],B.pts[k+1],B.pts[k]],shade(col,.8+((i*2+k)%3)*.08))}}
+ for(const S of [sec[0],sec[N_]]){const q=S.q,o=chunk(q.p),I=ARCH.map(([x,z])=>mul(norm(add(q.p,q.r,x/R)),R+z)),O=S.pts;
+  for(const [k,f] of [[[O[0],O[1],I[1],I[0]],.9],[[O[1],O[2],I[2],I[1]],.98],[[O[2],O[3],I[2]],1.04],[[O[3],I[3],I[2]],.96],[[O[3],O[4],I[3]],1],[[O[4],O[5],I[4],I[3]],.92],[[O[5],O[6],I[5],I[4]],.86]])face(o,k,shade('#8d8478',f));
+  for(const s of [-52,52])box(o,norm(add(q.p,q.r,s/R)),q.f,7,5,46,'#d9d4c8');box(o,q.p,q.f,7,57,9,'#d9d4c8',64);glow=4;box(o,q.p,q.f,7.4,14,4,'#ffd400',66.5);glow=0}}
+// ── трамваи: по краям города идут по улице, в центре — под землёй ──
+const DEEP=-78,TRAMS=CITY.map((city,i)=>{const row=city.g[i?0:1],seg=[];let len=0;
+ for(let k=1;k<row.length;k++){const a=row[k-1],b=row[k],l=Math.acos(dot(N[a],N[b]))*R;seg.push({a,b,s:len,l});len+=l}
+ const u0=i?190:310,u1=len-u0;
+ const alt=d=>DEEP*smooth((d-u0)/90)*smooth((u1-d)/90);
+ const at=d=>{let g=seg[0];for(const x of seg)if(d>=x.s)g=x;return {...arc(g.a,g.b,d-g.s),alt:alt(d)}};
+ return {city,len,u0,u1,mid:len/2,at,d:60+(i*53)%80,dir:1,wait:0,stopped:false,col:['#ffb703','#e63946','#2a9d8f','#4f6db8'][i%4]}});
+for(const T of TRAMS){
+ for(let d=20;d<T.len-20;d+=40){if(d>T.u0-10&&d<T.u1+10)continue;const to=Math.min(T.len-20,d+40,d<T.u0?T.u0:1e9),o=deco(T.at(d+20).p);
+  for(const k of [-8,8])strip(o,x=>{const q=T.at(x);return {p:norm(add(q.p,q.r,k/R)),r:q.r}},d,to,1.4,6.6,'#aab2bf',20)}
+ for(const [d,g] of [[T.u0,1],[T.u1,-1]]){const q=T.at(d),o=chunk(q.p),m=norm(add(q.p,q.f,g*34/R));
+  for(const k of [-46,46])box(o,norm(add(m,q.r,k/R)),q.f,42,5,50,'#9aa5b1');box(o,m,q.f,42,52,10,'#c9c4b8',50);box(o,m,q.f,42.5,30,6,'#2a6fdb',60);glow=4;box(o,m,q.f,43,8,10,'#ffffff',66);glow=0}
+ for(const d of [30,T.len-30]){const q=T.at(d),m=norm(add(q.p,q.r,48/R)),o=deco(m);box(o,m,q.f,28,7,3,'#c9c4b8',3);for(const s of [-22,22])box(o,norm(add(m,q.f,s/R)),q.f,1,1,26,'#555b66',6);box(o,m,q.f,28,8,2.5,'#e63946',32)}}
+function tramStep(dt){for(const T of TRAMS){
+  if(T.wait>0){T.wait-=dt;continue}if(T.stopped)continue;
+  const stops=[64,T.mid,T.len-64],next=T.dir>0?stops.find(s=>s>T.d+.5):[...stops].reverse().find(s=>s<T.d-.5);
+  if(next==null){T.dir*=-1;continue}
+  const left=Math.abs(next-T.d),v=Math.max(24,Math.min(95,left*1.1));
+  if(left<=v*dt){T.d=next;T.wait=3;if(mode==='tram'&&T===TRAMS[tramK])sfx('ding2')}else T.d+=T.dir*v*dt}}
+function tramCar(o,n,f,col,alt,head){const P=frm(n,f,alt);ext(o,P,[[-27,7],[27,7],[29,16],[27,31],[22,35],[-22,35],[-27,31],[-29,16]],11,col,.9);
+ glow=2;ext(o,P,[[-25,19],[25,19],[24,29],[-24,29]],11.2,'#263947',.98);glow=0;ext(o,P,[[-28,11],[28,11],[28,14],[-28,14]],11.3,'#ffffff');
+ for(const x of [-18,18])for(const y of [-8,8])cyl(o,P,x,y,10,3.6,1.3,'#1d2026',8);ext(o,P,[[-7,35],[7,35],[2,45],[-2,45]],1,'#555b66')}
+function tramDraw(o,T,skip){for(let k=skip?1:0;k<2;k++){const q=T.at(T.d-T.dir*k*60);tramCar(o,q.p,mul(q.f,T.dir),T.col,q.alt)}}
+// ── вид внутри тоннеля ──
+let tramK=0,tramBack=false;
+function inside(){
+ if(mode==='tram'){const T=TRAMS[tramK];return T.d>T.u0+40&&T.d<T.u1-40?{kind:'tram',T,at:T.at,s0:T.u0+30,s1:T.u1-30,pos:T.d,dir:T.dir}:null}
+ if(mode==='train'){const g=train.dir,s=((train.u*RL+(g>0?0:-198))%TLEN+TLEN)%TLEN;
+  const m=MOUNTS.find(m=>m.kind==='rail'&&s>m.s0&&s<m.s1);return m?{kind:'rail',at:m.at,s0:m.s0,s1:m.s1,pos:s,dir:g}:null}
+ if(mode==='car'&&me&&!me.turn&&mission.stage!=='repair'&&mission.stage!=='fire')for(const m of MOUNTS){if(m.kind!=='road')continue;
+  const fw=me.a===m.a&&me.b===m.b;if(!fw&&!(me.a===m.b&&me.b===m.a))continue;const s=fw?me.s:m.len-me.s;
+  if(s>m.s0&&s<m.s1)return {kind:'road',at:m.at,s0:m.s0,s1:m.s1,pos:s,dir:fw?1:-1,m}}
+ return null}
+function tunnelCamera(I){const P=(s,x,z)=>{const q=I.at(s);return mul(norm(add(q.p,q.r,x/R)),R+(q.alt||0)+z)},g=I.dir,up=I.at(I.pos).p;
+ const side=I.kind==='road'?LN*g:0,z=I.kind==='rail'?44:I.kind==='tram'?28:30;
+ if(first){const a=I.pos+g*(I.kind==='road'?3:I.kind==='tram'?30:33);return look(P(a,side,z),P(a+g*140,side,z-8),up)}
+ const back=I.kind==='rail'?290:I.kind==='tram'?170:150,hi=I.kind==='rail'?59:I.kind==='tram'?53:58;return look(P(I.pos-g*back,side,hi),P(I.pos-g*(I.kind==='rail'?90:10),side,18),up)}
+function tunnelScene(I,t){const o=[];const g=I.dir,road=I.kind==='road',half=road?46:I.kind==='tram'?34:40,top=road?62:I.kind==='tram'?56:64;
+ const P=(s,x,z)=>{const q=I.at(s);return mul(norm(add(q.p,q.r,x/R)),R+(q.alt||0)+z)};
+ const quad=(a,b,x0,z0,x1,z1,col)=>face(o,[P(a,x0,z0),P(b,x0,z0),P(b,x1,z1),P(a,x1,z1)],col);
+ glow=4;const from=Math.max(I.s0,Math.floor((I.pos-(g>0?340:700))/40)*40),to=Math.min(I.s1,I.pos+(g>0?700:340));
+ for(let s=from;s<to;s+=40){const b=Math.min(to,s+40),i=Math.round(s/40),far=Math.abs(s-I.pos),k=Math.max(.35,1-far/900),c=h=>shade(h,Math.round(k*20)/20*((i&1)?1:.92));
+  quad(s,b,-half,4,half,4,c(road?'#4a4e57':'#6b6258'));
+  for(const w of [-1,1]){quad(s,b,w*half,4,w*half,top*.66,c('#8d867c'));quad(s,b,w*half,top*.66,w*half*.6,top,c('#6f6a63'));quad(s,b,w*half,20,w*(half-.3),25,c(I.kind==='tram'?'#2a9df4':'#ffb703'))}
+  quad(s,b,-half*.6,top,half*.6,top,c('#55514c'));
+  if(!(i%3))quad(s+10,s+24,-8,top-.6,8,top-.6,'#fff3b0');
+  if(road){quad(s+6,s+24,-1.5,4.5,1.5,4.5,c('#ffffff'))}
+  else{for(const y of [-9,9])quad(s,b,y-1.6,7,y+1.6,7,c('#c3cad6'));for(let j=2;j<40;j+=14)quad(s+j,s+j+6,-17,5,17,5,c('#6b4a32'))}}
+ // свет в конце тоннеля
+ for(const [s,show] of [[I.s1,I.pos+(g>0?700:340)>=I.s1&&(g>0||I.pos+120<I.s1)],[I.s0,I.pos-(g>0?340:700)<=I.s0&&(g<0||I.pos-120>I.s0)]])if(show){
+  const col=I.kind==='tram'?'#fff3c4':night>.5?'#24345e':'#bfe0ff';face(o,[[-half,4],[half,4],[half,top*.66],[half*.6,top],[-half*.6,top],[-half,top*.66]].map(([x,z])=>P(s,x,z)),col)}
+ if(I.kind==='tram'){const T=I.T,a=T.mid-90,b=T.mid+90;
+  if(Math.abs(I.pos-T.mid)<750){for(let s=a;s<b;s+=30){quad(s,s+30,19,12,half-1,12,'#c9c4b8');quad(s,s+30,19,4,19,12,'#ffd400')}
+   for(let k=0;k<6;k++){const s=a+20+k*28,q=T.at(s);person(o,norm(add(q.p,q.r,26/R)),q.f,COL[k%7],q.alt+12)}
+   for(const s of [a+10,b-10])quad(s,s+14,half-.8,30,half-.8,44,'#2a6fdb')}}
+ glow=0;
+ if(I.kind==='tram'){if(!first){tramCar(o,I.at(I.pos).p,mul(I.at(I.pos).f,g),I.T.col,I.at(I.pos).alt);const s=I.pos-g*60,q=I.at(s);tramCar(o,q.p,mul(q.f,g),I.T.col,q.alt)}}
+ else if(I.kind==='rail'){const u=(k)=>(train.u-k*66/RL)*RL;for(let k=first?1:0;k<4;k++){const q=rail(u(k));if(!k)loco(o,q.p,q.f,TC[train.ci]);else if(train.freight)wagon(o,q.p,q.f,LC[k%LC.length]);else coach(o,q.p,q.f,'#f4f1de',TC[train.ci])}
+  for(const x of others)for(let k=0;k<4;k++){const s=x.u*RL-k*66,d=((s-I.pos)%TLEN+TLEN*1.5)%TLEN-TLEN/2;if(d*g>40&&d*g<600){const q=rail(s);coach(o,q.p,q.f,'#f4f1de','#e63946')}}}
+ else{for(const c of cars){if(c===me){if(!first)drawMine(o,lane(c.a,c.b,c.s),arc(c.a,c.b,c.s).f,t);continue}
+   if(!c.turn&&(c.a===I.m.a&&c.b===I.m.b||c.a===I.m.b&&c.b===I.m.a)){const s=c.a===I.m.a?c.s:I.m.len-c.s;if(s>I.s0&&s<I.s1&&Math.abs(s-I.pos)<600){const p=lane(c.a,c.b,c.s),f=arc(c.a,c.b,c.s).f;carBody(o,frm(p,f,4),c.col);glow=4;for(const w of [-5,5]){box(o,norm(add(add(p,f,16/R),cross(f,p),w/R)),f,1.2,2.2,3.5,'#fff6c0',11);box(o,norm(add(add(p,f,-16/R),cross(f,p),w/R)),f,1,2.2,3.5,'#ff2020',11)}glow=0}}}}
+ return o}
+const BUILT=new Map(),free=(n,r)=>{let ok=!inMount(n)&&!roadNear(n,60)&&railNear(n,135)<0&&PLACES.every(p=>dist(p.n,n)>165)&&HOMES.every(h=>dist(h.n,n)>80)&&dist(n,SITE)>270&&!airNear(n,370);
  if(ok)hnear(BUILT,n,m=>{if(dist(n,m)<r)ok=false});if(ok)hadd(BUILT,n,n);return ok};
 // вертикальный многогранник: rx/ry внизу, k — сужение кверху
 function prism(o,P,x,y,z,rx,ry,h,col,n=8,k=1,top=col){const q=(i,t)=>{const a=(i+.5)/n*6.2832,m=1-(1-k)*t;return P(x+Math.cos(a)*rx*m,y+Math.sin(a)*ry*m,z+h*t)};
@@ -431,10 +518,10 @@ for(let k=-150;k<=150;k+=30)for(const d of [-176,176]){box(chunk(SITE),loc(k,d),
  for(let s=0;s<TLEN;s+=26){const q=rail(s);box(chunk(q.p),q.p,q.f,4,15,2,'#6b4a32',7)}
  piers(rail,TLEN,30)}
 // природа между городами: деревья и горы
-for(let i=0,n=0;i<30000&&n<1600;i++){const v=norm([rand()-.5,rand()-.5,rand()-.5]);if(!isLand(v)||airNear(v,420)||CITY.some(c=>dot(c.c,v)>.9&&dist(c.c,v)<(c===HQ?1900:700))||roadNear(v,70)||railNear(v,80)>=0)continue;n++;
+for(let i=0,n=0;i<30000&&n<1600;i++){const v=norm([rand()-.5,rand()-.5,rand()-.5]);if(!isLand(v)||airNear(v,420)||CITY.some(c=>dot(c.c,v)>.9&&dist(c.c,v)<(c===HQ?1900:700))||roadNear(v,70)||railNear(v,80)>=0||inMount(v))continue;n++;
  const [la]=latlon(v),o=deco(v);if(Math.abs(la)<65&&BIOME(v)!=='#d8bd78')for(let k=0;k<3;k++)tree(o,norm(add(v,[rand()-.5,rand()-.5,rand()-.5],70/R)),norm(cross(v,[0,1,0])),11+rand()*12)}
 for(const [la,lo] of [[46,10],[45.5,7],[47,13],[28,85],[30,80],[33,75],[35,95],[-32,-70],[-22,-68],[-8,-76],[40,-106],[46,-114],[60,-140],[42,44],[61,9],[-3,37],[36,138]])for(let k=0;k<7;k++){
- const v=warp(geo(la+(rand()-.5)*5,lo+(rand()-.5)*5));if(airNear(v,480)||CITY.some(c=>dist(c.c,v)<(c===HQ?1900:750))||roadNear(v,130)||railNear(v,140)>=0)continue;const o=chunk(v),f=norm(cross(v,[0,1,0])),s=50+rand()*50;
+ const v=warp(geo(la+(rand()-.5)*5,lo+(rand()-.5)*5));if(airNear(v,480)||CITY.some(c=>dist(c.c,v)<(c===HQ?1900:750))||roadNear(v,130)||railNear(v,140)>=0||inMount(v))continue;const o=chunk(v),f=norm(cross(v,[0,1,0])),s=50+rand()*50;
  box(o,v,f,s,s,s*1.3,'#7d7466',0,true);box(o,v,f,s*.36,s*.36,s*.48,'#f4f6fa',s*.84,true)}
 const clouds=[...Array(90)].map(()=>norm([rand()-.5,rand()-.5,rand()-.5]));
 const people=[];{const town=[...E.values()].filter(([a,b])=>NCITY[a]===NCITY[b]);for(let i=0;i<620;i++){const [a,b]=i<150?town.filter(e=>!NCITY[e[0]])[i%17]:town[(i*7)%town.length];people.push({a,b,s:J+Math.random()*(L(a,b)-2*J),d:1,side:i%2?32:-32,col:pick(COL)})}}
@@ -452,7 +539,6 @@ function wheels(o,P,xs){for(const x of xs)for(const y of [-9,9])cyl(o,P,x,y,14,4
 function wagon(o,n,f,col){const P=frm(n,f);ext(o,P,[[-31,15],[31,15],[31,20],[-31,20]],12,'#555b66');ext(o,P,[[-27,20],[27,20],[27,38],[-27,38]],11,col);wheels(o,P,[-22,-13,13,22])}
 function coach(o,n,f,col,stripe){const P=frm(n,f);ext(o,P,[[-31,15],[31,15],[31,29],[29,34],[22,37],[-22,37],[-29,34],[-31,29]],12,col,.82);glow=2;ext(o,P,[[-26,23],[26,23],[26,29],[-26,29]],11.9,'#263947');glow=0;ext(o,P,[[-31,18],[31,18],[31,20],[-31,20]],12.2,stripe);wheels(o,P,[-22,-13,13,22])}
 function loco(o,n,f,col){const P=frm(n,f);ext(o,P,[[-30,15],[32,15],[36,20],[34,27],[24,36],[16,39],[-28,39],[-30,34]],12,col,.82);glow=2;ext(o,P,[[18,27],[33,27],[25,35],[18,35]],11.2,'#8fd3ff');ext(o,P,[[-24,27],[8,27],[8,33],[-24,33]],11.6,'#263947');glow=0;ext(o,P,[[-30,19],[35,19],[35,22],[-30,22]],12.2,'#ffd400');wheels(o,P,[-22,-13,13,22]);cyl(o,P,-12,0,40,4,6,'#555b66',8)}
-const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 // рейсы между парами аэропортов, туда и обратно
 const FL=[['Бохум','Лондон'],['Бохум','Вашингтон'],['Москва','Пекин'],['Токио','Канберра'],['Дели','Каир'],['Найроби','Претория'],['Бразилиа','Богота'],['Мехико','Мадрид'],['Астана','Пекин']].map((pair,k)=>{
  const ap=pair.map(n=>AIRPORTS.find(a=>a.city.name===n)),gate=ap.map(a=>a.gates++?2.5:1.5),cr=Math.max(14,dist(ap[0].n,ap[1].n)/900),leg=26+cr;return {ap,gate,cr,leg,off:k*13}});
@@ -513,7 +599,9 @@ function polar(o,t){for(const q of POLAR){if(!vis(q.n))continue;const e=norm(cro
  if(q.kind==='bear')for(let i=0;i<5;i++){const a=t*.08+i*1.26,m=at(Math.cos(a)*(60+i*14),Math.sin(a)*(60+i*14)),f=norm(add(mul(e,-Math.sin(a)),s,Math.cos(a))),k=i>2?.6:1,P=frm(m,f,4);
   ball(o,P,0,0,14*k,16*k,9*k,'#fdfbf2',8,4);ball(o,P,18*k,0,19*k,7*k,6*k,'#fdfbf2',7,4);ball(o,P,24*k,0,18*k,3*k,2.5*k,'#222222',5,2);for(const x of [-9,9])for(const y of [-6,6])box(o,norm(add(add(m,f,x*k/R),cross(f,m),y*k/R)),f,3*k,3*k,10*k,'#f1eee2',4)}}}
 const close=p=>NEAR<2&&vis(p)&&dot(p,FOCUS)>NEAR,mid=p=>dot(p,FOCUS)>Math.cos(1100/R);
-function moving(t){const o=[];if(NEAR<2){life(o,t);polar(o,t)}sea(o,t);
+function moving(t){const o=[];
+ for(const [i,T] of TRAMS.entries()){if(!close(T.city.c))continue;tramDraw(o,T,mode==='tram'&&i===tramK&&first)}
+if(NEAR<2){life(o,t);polar(o,t)}sea(o,t);
  for(const c of cars){if(NEAR>1&&c!==me)continue;const {p,f}=carPose(c),h=c.len/2;if(c!==me&&!close(p))continue;
   if(c===me&&first&&mode==='car'){box(o,norm(add(p,f,(h-1)/R)),f,3,7,2,myColor(),12);continue}
   if(nightOn&&(c===me||mid(p))&&!(c===me&&mode==='car'&&mission.stage==='fire')){const r=cross(f,p),k=c===me&&mode==='car'?mission.kind:null,sh=SKINS[garage.use][3];
@@ -588,6 +676,9 @@ const orbit=(eye,at,up)=>{const n=norm(up),v=add(eye,at,-1),c=Math.cos(yaw),si=M
 const look=(eye,at,up)=>{const b=norm(add(eye,at,-1)),r=norm(cross(up,b)),u=cross(b,r),m=[r,u,b];return {m,t:m.map(x=>-dot(x,eye)),eye,k:Math.min(innerWidth,innerHeight)*(innerWidth<innerHeight?.9:1),nf:[3,16000]}};
 function camera(){
  const P=(n,alt)=>mul(n,R+alt);
+ const I=inside();if(I)return tunnelCamera(I);
+ if(mode==='tram'){const T=TRAMS[tramK],g=T.dir,at=(d,z)=>{const q=T.at(Math.max(0,Math.min(T.len,d)));return P(q.p,q.alt+z)},up=T.at(T.d).p;
+  if(first){const e=at(T.d+g*30,30);return look(e,orbit(at(T.d+g*170,16),e,up),up)}return look(orbit(at(T.d-g*150,92),at(T.d,14),up),at(T.d+(yaw?0:g*20),14),up)}
  if(mode==='car'&&mission&&mission.stage==='repair')return repairCam();
  if(mode==='car'&&mission&&mission.stage==='fire'){const F=fireFrame();return look(F(215,8,105),F(0,-6,34),F.n)}
  if(mode==='car'&&mission&&mission.busy===1&&mission.kind==='tow'&&!mission.stage){const {p,f}=carPose(me),F=frm(p,f);return look(F(-55,-48,112),F(-4,16,4),p)}
@@ -673,15 +764,15 @@ let DYN=new Float32Array(1<<20),last=0;function frame(ms){const dt=Math.min(.05,
  const d=Math.min(1.5,devicePixelRatio||1),w=Math.round(innerWidth*d),ht=Math.round(innerHeight*d);if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht;gl.viewport(0,0,w,ht)}
  if(!paused)dayT=(dayT+dt)%DAY;
  {const d=dayT,H=DAY/2,c=x=>Math.max(0,Math.min(1,x)),target=d<15?.5-d/30:d<H-15?0:d<DAY-15?c((d-H+15)/30):1-(d-DAY+15)/30;night+=(target-night)*Math.min(1,dt*2);if((target>.5)!==nightOn)setNight(target>.5)}
- gl.uniform1f(uni,night);gl.clearColor(.42-.37*night,.64-.57*night,.97-.79*night,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const IN=inside();gl.uniform1f(uni,night);IN?gl.clearColor(.08,.07,.06,1):gl.clearColor(.42-.37*night,.64-.57*night,.97-.79*night,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  CAM=camera();gl.uniformMatrix3fv(um,false,[0,1,2].flatMap(j=>CAM.m.map(r=>r[j])));gl.uniform3f(ut,...CAM.t);gl.uniform2f(us,2*CAM.k/innerWidth,2*CAM.k/innerHeight);gl.uniform2f(un,...CAM.nf);
  {const d=Math.hypot(...CAM.eye),ang=Math.min(3.14,Math.acos(Math.min(1,R/d))+Math.acos(R/(R+460))+.2);CAMDIR=mul(CAM.eye,1/d);LIM=Math.cos(ang)}
- bind(sb);for(const q of CH)if(vis(q.c))gl.drawArrays(gl.TRIANGLES,q.first,q.count);
- {const d=Math.hypot(...CAM.eye),alt=d-R;FOCUS=mul(CAM.eye,1/d);NEAR=alt>5200?2:Math.cos((2300+alt*.8)/R);if(NEAR<2)for(const q of CH)if(q.dn&&vis(q.c)&&dot(q.c,FOCUS)>NEAR)gl.drawArrays(gl.TRIANGLES,q.df,q.dn)}
- halos=[];const dyn=moving(ms/1000);bind(db);if(dyn.length>DYN.length)DYN=new Float32Array(dyn.length*1.3|0);DYN.set(dyn);gl.bufferData(gl.ARRAY_BUFFER,DYN.subarray(0,dyn.length),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,dyn.length/6);sounds(dt);
+ bind(sb);if(!IN)for(const q of CH)if(vis(q.c))gl.drawArrays(gl.TRIANGLES,q.first,q.count);
+ {const d=Math.hypot(...CAM.eye),alt=d-R;FOCUS=mul(CAM.eye,1/d);NEAR=alt>5200?2:Math.cos((2300+alt*.8)/R);if(NEAR<2&&!IN)for(const q of CH)if(q.dn&&vis(q.c)&&dot(q.c,FOCUS)>NEAR)gl.drawArrays(gl.TRIANGLES,q.df,q.dn)}
+ halos=[];const dyn=IN?tunnelScene(IN,ms/1000):moving(ms/1000);bind(db);if(dyn.length>DYN.length)DYN=new Float32Array(dyn.length*1.3|0);DYN.set(dyn);gl.bufferData(gl.ARRAY_BUFFER,DYN.subarray(0,dyn.length),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,dyn.length/6);sounds(dt);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  if(halos.length){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(halos),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,halos.length/6)}
- if(night>.5){bind(hb);for(const q of CH)if(vis(q.c)&&q.hn)gl.drawArrays(gl.TRIANGLES,q.hf,q.hn)}
+ if(night>.5&&!IN){bind(hb);for(const q of CH)if(vis(q.c)&&q.hn)gl.drawArrays(gl.TRIANGLES,q.hf,q.hn)}
  gl.disable(gl.BLEND);gl.depthMask(true);
  const show=(el,s)=>{s=s&&s[0]>-40&&s[0]<innerWidth+40&&s[1]>0&&s[1]<innerHeight?s:null;el.style.display=s?'block':'none';if(s){el.style.left=s[0]+'px';el.style.top=s[1]+'px'}};
  TAGS.forEach((q,i)=>show(tags[i],!mode&&h<2600&&project(q.n,80)));
@@ -1077,11 +1168,12 @@ function loadTap(x,y){
  else{const b=best(load.wag.map((v,i)=>v<0?[i,wagX(i),-42,20]:null).filter(Boolean));if(!b||b[0]>55)return;const w=b[1];sfx('beep2');
   load.todo=[{x:wagX(w),y:-42},{z:20,run:()=>{sfx('clunk');load.wag[w]=load.held;load.held=-1;if(load.wag.every(v=>v>=0)){load.count++;award(8);sfx('win');setTimeout(()=>{load.go=.01;sfx('horn')},900)}}},{z:80}]}}
 // ── мини-игры ──
-const HUD={car:[[['want-1','⬅ Налево'],['want0','⬆ Прямо'],['want1','➡ Направо']],[['brake','🛑 Тормоз'],['beep','📣'],['gas','⛽ Газ']],[['skip','⏭ Другое задание']]],load:[],air:[],
+const HUD={car:[[['want-1','⬅ Налево'],['want0','⬆ Прямо'],['want1','➡ Направо']],[['brake','🛑 Тормоз'],['beep','📣'],['gas','⛽ Газ']],[['skip','⏭ Другое задание']]],load:[],air:[],tram:[[['tstop','🛑 Стоп'],['ding2','🔔'],['tgo','▶ Ехать']],[['tnext','🚋 Другой город']]],
  crane:[[['left','↺ Влево'],['right','↻ Вправо'],['up','⬆ Вверх']],[['near','⇤ Ближе'],['far','⇥ Дальше'],['down','⬇ Вниз']],[['grab','🧲 Взять / Отпустить']]]};
 const act=(k,on)=>{
  if(k.startsWith('want')){if(on)want=+k.slice(4)}
  else if(k.startsWith('fix')){if(on)repair(+k.slice(3))}
+ else if(k==='tstop'){if(on)TRAMS[tramK].stopped=true}else if(k==='tgo'){if(on){TRAMS[tramK].stopped=false;TRAMS[tramK].wait=0}}else if(k==='ding2'){if(on)sfx('ding2')}else if(k==='tnext'){if(on){TRAMS[tramK].stopped=false;tramK=(tramK+1)%TRAMS.length}}
  else if(k==='grab'){if(on&&!crane.full)grab()}
  else if(k==='skip'){if(on)newMission()}
  else if(k==='gas+'){if(on)setNotch(notch+1)}else if(k==='gas-'){if(on)setNotch(notch-1)}else if(k==='stop'){if(on)setNotch(0)}else if(k==='rev'){if(on)setNotch(-1)}
@@ -1101,11 +1193,13 @@ function setMode(m){
  if(tab)closeSheet();
  follow=null;aim=null;pouring=false;$('game').style.display='none';freeDrive=m==='free';if(freeDrive)m='car';towOnly=m==='towman';busOnly=m==='bus';riders=0;if(towOnly||busOnly)m='car';yaw=0;
  if(me){me.c=me.c??next(me.a,me.b);me=null}
- if(!m&&mode){train.go=true;const n=mode==='car'?carPose(sel).p:mode==='crane'?SITE:mode==='load'?STS[0].n:mode==='air'?planeAt(airK,airT).n:tp(train.u);fly={n,h:1100}}else fly=null;
+ if(!m&&mode){train.go=true;const n=mode==='car'?carPose(sel).p:mode==='crane'?SITE:mode==='load'?STS[0].n:mode==='air'?planeAt(airK,airT).n:mode==='tram'?TRAMS[tramK].at(TRAMS[tramK].d).p:tp(train.u);fly={n,h:1100}}else fly=null;
  if(m==='car'){if(!cars.some(c=>!c.tow))addCar();if(sel&&!sel.tow&&cars.includes(sel))me=sel;else{const v=viewDir(),ci=CITY.reduce((m,c,i)=>dot(c.c,v)>dot(CITY[m].c,v)?i:m,0);const own=()=>cars.filter(c=>!c.tow&&NCITY[c.a]===ci&&NCITY[c.b]===ci);if(!own().length)addCar(ci);me=pick(own().length?own():cars.filter(c=>!c.tow))}sel=me;me.v=0;me.wait=0;me.len=busOnly?56:30;want=0}
  if(m==='air'&&!airPick){const v=viewDir(),ap=AIRPORTS.reduce((a,b)=>dot(b.n,v)>dot(a.n,v)?b:a);airPick=true;watchAir(ap);return}
  if(m==='air')airPick=false;
  if(m==='train'){train.v=0;train.score=0;notch=0;train.dir=1;toastT=0}
+ if(m==='tram'){const v=viewDir();tramK=TRAMS.reduce((b,T,i)=>dot(T.city.c,v)>dot(TRAMS[b].city.c,v)?i:b,0);TRAMS[tramK].stopped=false;tramBack=first;first=true;$('view').textContent='👁 3 лицо'}
+ if(mode==='tram'&&m!=='tram'){TRAMS[tramK].stopped=false;first=tramBack;$('view').textContent=first?'👁 3 лицо':'👁 1 лицо'}
  if(m==='crane')crane.done=0;
  if(m==='load'){first=false;$('view').textContent='👁 1 лицо'}
  mode=m;$('tcol').style.display=$('tfr').style.display=m==='train'?'':'none';paused=false;pts.clear();$('pause').textContent='⏸ Пауза';
@@ -1128,6 +1222,7 @@ function hint(){
    for(const b of $('hud').querySelectorAll('[data-k^=want]')){const w=+b.dataset.k.slice(4);b.disabled=way(me.a,me.b,w)==null;b.className=w===got?'on':''}}}
  if(mode==='train'){const i=nearSt(),d=ahead(STS[i].stop),[j,m]=nextSt();
   t+=`Остановок: ${train.score} · В поезде: ${train.pax} 🧍<br>`+(toastT>0?toast+'<br>':'')+(train.block?'🚗 На переезде машина, ждём':Math.abs(d)<60?(train.served===i?'✅ Отлично! Поехали дальше':STS[i].city.flag+' '+STS[i].city.name+': тормози'):`${STS[j].city.flag} ${STS[j].city.name}: ${Math.round(m/5)} м`)}
+ if(mode==='tram'){const T=TRAMS[tramK],a=T.at(T.d).alt;t+=`🚋 ${T.city.flag} ${T.city.name}<br>`+(a<-6?'🚇 Под землёй':'🏙 По улице')+(T.stopped?' · стоим':T.wait>0?' · остановка':'')}
  if(mode==='air'){const q=planeAt(airK,airT);t+=`✈️ ${q.from.city.flag} ${q.from.city.name} → ${q.to.city.flag} ${q.to.city.name}<br>`+['Стоит у терминала','Едет на взлётную полосу','Разгон и взлёт!','Летит','Посадка','Едет к терминалу'][q.st]}
  if(mode==='load')t+=`Поездов отправлено: ${load.count}<br>`+(load.go?'🚂 Поехал! Ждём следующий':load.held<0?'👆 Нажми на ящик':'👆 Нажми на пустой вагон');
  if(mode==='crane'){const C=crane;t+=`Блоков: ${C.n} из 12 · Домов: ${C.done}<br>`+(C.full?'🎉 Дом построен! Начинаем новый':off()<16?(C.h<goal()[2]+14?(C.load?'✅ Отпускай!':'✅ Бери груз!'):'⬇ Опускай ниже'):(C.load?'Неси груз на жёлтую рамку':'Веди крюк к грузу (жёлтая рамка)'))}
